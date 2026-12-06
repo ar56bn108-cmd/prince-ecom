@@ -27,16 +27,20 @@ if (empty($_SESSION['checkout_token'])) {
 }
 
 require_once __DIR__ . '/config/database.php';
+
 require_once __DIR__ . '/app/models/Product.php';
 require_once __DIR__ . '/app/models/User.php';
 require_once __DIR__ . '/app/models/Order.php';
+
 require_once __DIR__ . '/app/controllers/AuthController.php';
+require_once __DIR__ . '/app/controllers/CartController.php';
 
 $productModel = new Product($pdo);
 $userModel = new User($pdo);
 $orderModel = new Order($pdo);
 
 $authController = new AuthController($userModel);
+$cartController = new CartController($productModel);
 
 $products = $productModel->getAll();
 
@@ -81,67 +85,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-if (
-    $page === 'add_to_cart' &&
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-) {
-    $productId = (int) ($_POST['id'] ?? 0);
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    if ($productId <= 0) {
-        header('Location: index.php');
-        exit;
+    if ($page === 'add_to_cart') {
+        $cartController->add();
+
+    } elseif ($page === 'update_cart') {
+        $cartController->update();
     }
-
-    $product = $productModel->getById($productId);
-
-    if (!$product) {
-        header('Location: index.php');
-        exit;
-    }
-
-    if (!isset($_SESSION['cart'][$productId])) {
-        $_SESSION['cart'][$productId] = 0;
-    }
-
-    if ($_SESSION['cart'][$productId] < 99) {
-        $_SESSION['cart'][$productId]++;
-    }
-
-    header('Location: index.php?page=cart');
-    exit;
-}
-
-if (
-    $page === 'update_cart' &&
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-) {
-    $productId = (int) ($_POST['id'] ?? 0);
-    $action = $_POST['action'] ?? '';
-
-    if (isset($_SESSION['cart'][$productId])) {
-
-        if ($action === 'increase') {
-
-            if ($_SESSION['cart'][$productId] < 99) {
-                $_SESSION['cart'][$productId]++;
-            }
-
-        } elseif ($action === 'decrease') {
-
-            $_SESSION['cart'][$productId]--;
-
-            if ($_SESSION['cart'][$productId] <= 0) {
-                unset($_SESSION['cart'][$productId]);
-            }
-
-        } elseif ($action === 'remove') {
-
-            unset($_SESSION['cart'][$productId]);
-        }
-    }
-
-    header('Location: index.php?page=cart');
-    exit;
 }
 
 if (
