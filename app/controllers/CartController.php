@@ -10,9 +10,6 @@ class CartController
         $this->productModel = $productModel;
     }
 
-    /**
-     * Ajouter un produit au panier
-     */
     public function add(): void
     {
         $productId = (int) ($_POST['id'] ?? 0);
@@ -41,9 +38,6 @@ class CartController
         exit;
     }
 
-    /**
-     * Modifier la quantité ou supprimer un produit
-     */
     public function update(): void
     {
         $productId = (int) ($_POST['id'] ?? 0);

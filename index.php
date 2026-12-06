@@ -34,6 +34,7 @@ require_once __DIR__ . '/app/models/Order.php';
 
 require_once __DIR__ . '/app/controllers/AuthController.php';
 require_once __DIR__ . '/app/controllers/CartController.php';
+require_once __DIR__ . '/app/controllers/OrderController.php';
 
 $productModel = new Product($pdo);
 $userModel = new User($pdo);
@@ -41,6 +42,7 @@ $orderModel = new Order($pdo);
 
 $authController = new AuthController($userModel);
 $cartController = new CartController($productModel);
+$orderController = new OrderController($orderModel);
 
 $products = $productModel->getAll();
 
@@ -99,6 +101,8 @@ if (
     $page === 'checkout' &&
     $_SERVER['REQUEST_METHOD'] === 'POST'
 ) {
+    $orderController->checkout();
+} {
     if (!isset($_SESSION['user_id'])) {
         header('Location: index.php?page=login');
         exit;
