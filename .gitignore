@@ -1,0 +1,23 @@
+
+# Fichiers système
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Configuration locale et secrets
+.env
+.env.*
+!.env.example
+
+# Fichiers temporaires
+*.log
+*.tmp
+*.bak
+
+# Fichiers générés
+/vendor/
+/node_modules/
+
+# Configuration locale des éditeurs
+.vscode/
+.idea/
