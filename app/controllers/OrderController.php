@@ -64,4 +64,52 @@ class OrderController
             exit;
         }
     }
+
+    public function updateStatus(): void
+    {
+        if (
+            !isset($_SESSION['user_role']) ||
+            $_SESSION['user_role'] !== 'admin'
+        ) {
+            http_response_code(403);
+            exit("Accès interdit.");
+        }
+
+        $orderId = (int) ($_POST['order_id'] ?? 0);
+        $status = $_POST['status'] ?? '';
+
+        $statutsAutorises = [
+            'en_attente',
+            'validee',
+            'expediee',
+            'livree'
+        ];
+
+        if (
+            $orderId <= 0 ||
+            !is_string($status) ||
+            !in_array($status, $statutsAutorises, true)
+        ) {
+            $_SESSION['admin_error'] = "Données invalides.";
+
+            header('Location: index.php?page=admin_orders');
+            exit;
+        }
+
+        try {
+            $this->orderModel->updateStatus($orderId, $status);
+
+            $_SESSION['admin_success'] =
+                "Statut de la commande mis à jour.";
+
+        } catch (Throwable $e) {
+            error_log($e->getMessage());
+
+            $_SESSION['admin_error'] =
+                "Impossible de modifier le statut de la commande.";
+        }
+
+        header('Location: index.php?page=admin_orders');
+        exit;
+    }
 }
