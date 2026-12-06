@@ -30,10 +30,13 @@ require_once __DIR__ . '/config/database.php';
 require_once __DIR__ . '/app/models/Product.php';
 require_once __DIR__ . '/app/models/User.php';
 require_once __DIR__ . '/app/models/Order.php';
+require_once __DIR__ . '/app/controllers/AuthController.php';
 
 $productModel = new Product($pdo);
 $userModel = new User($pdo);
 $orderModel = new Order($pdo);
+
+$authController = new AuthController($userModel);
 
 $products = $productModel->getAll();
 
@@ -61,107 +64,21 @@ if (
         !hash_equals($_SESSION['csrf_token'], $token)
     ) {
         http_response_code(403);
-
-        exit(
-            "Erreur CSRF<br>" .
-            "Page : " . htmlspecialchars($page) . "<br>" .
-            "Jeton reçu : " . htmlspecialchars((string) $token) . "<br>" .
-            "Jeton session : " .
-            htmlspecialchars($_SESSION['csrf_token'] ?? 'ABSENT')
-        );
+        exit("Erreur de sécurité : formulaire invalide.");
     }
 }
 
-if (
-    $page === 'register' &&
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-) {
-    $nom = trim($_POST['nom'] ?? '');
-    $prenom = trim($_POST['prenom'] ?? '');
-    $email = trim($_POST['email'] ?? '');
-    $motDePasse = $_POST['mot_de_passe'] ?? '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
-    $erreur = null;
+    if ($page === 'register') {
+        $authController->register();
 
-    if (
-        $nom === '' ||
-        $prenom === '' ||
-        $email === '' ||
-        $motDePasse === ''
-    ) {
-        $erreur = "Tous les champs sont obligatoires.";
-    } elseif (!filter_var($email, FILTER_VALIDATE_EMAIL)) {
-        $erreur = "L'adresse email est invalide.";
-    } elseif (strlen($motDePasse) < 8) {
-        $erreur = "Le mot de passe doit contenir au moins 8 caractères.";
-    } elseif ($userModel->emailExists($email)) {
-        $erreur = "Cette adresse email est déjà utilisée.";
+    } elseif ($page === 'login') {
+        $authController->login();
+
+    } elseif ($page === 'logout') {
+        $authController->logout();
     }
-
-    if ($erreur === null) {
-        try {
-            $userModel->register(
-                $nom,
-                $prenom,
-                $email,
-                $motDePasse
-            );
-
-            header('Location: index.php?page=login&inscription=ok');
-            exit;
-
-        } catch (Throwable $e) {
-            error_log($e->getMessage());
-            $erreur = "Une erreur est survenue pendant l'inscription.";
-        }
-    }
-
-    $_SESSION['register_error'] = $erreur;
-
-    header('Location: index.php?page=register');
-    exit;
-}
-
-if (
-    $page === 'login' &&
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-) {
-    $email = trim($_POST['email'] ?? '');
-    $motDePasse = $_POST['mot_de_passe'] ?? '';
-
-    $user = $userModel->login($email);
-
-    if (
-        $user &&
-        password_verify($motDePasse, $user['mot_de_passe'])
-    ) {
-        session_regenerate_id(true);
-
-        $_SESSION['user_id'] = (int) $user['id'];
-        $_SESSION['user_nom'] = $user['prenom'];
-        $_SESSION['user_role'] = $user['role'];
-        $_SESSION['is_admin'] = ($user['role'] === 'admin');
-
-        header('Location: index.php');
-        exit;
-    }
-
-    $_SESSION['login_error'] = "Email ou mot de passe incorrect.";
-
-    header('Location: index.php?page=login');
-    exit;
-}
-
-if (
-    $page === 'logout' &&
-    $_SERVER['REQUEST_METHOD'] === 'POST'
-) {
-    $_SESSION = [];
-
-    session_destroy();
-
-    header('Location: index.php');
-    exit;
 }
 
 if (
@@ -333,7 +250,8 @@ if (
             ':id' => $orderId
         ]);
 
-        $_SESSION['admin_success'] = "Statut de la commande mis à jour.";
+        $_SESSION['admin_success'] =
+            "Statut de la commande mis à jour.";
 
     } catch (Throwable $e) {
         error_log($e->getMessage());
