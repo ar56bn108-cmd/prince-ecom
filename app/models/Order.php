@@ -199,4 +199,36 @@ class Order
 
         return $stmt->fetchAll();
     }
+
+    public function updateStatus(int $orderId, string $status): bool
+    {
+        $statutsAutorises = [
+            'en_attente',
+            'validee',
+            'expediee',
+            'livree'
+        ];
+
+        if (
+            $orderId <= 0 ||
+            !in_array($status, $statutsAutorises, true)
+        ) {
+            throw new InvalidArgumentException(
+                "Identifiant ou statut invalide."
+            );
+        }
+
+        $sql = "
+            UPDATE commandes
+            SET statut = :statut
+            WHERE id = :id
+        ";
+
+        $stmt = $this->pdo->prepare($sql);
+
+        return $stmt->execute([
+            ':statut' => $status,
+            ':id' => $orderId
+        ]);
+    }
 }
